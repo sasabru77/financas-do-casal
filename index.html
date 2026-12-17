@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Finanças do Casal</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>💑 Finanças do Casal</h1>
+      <p id="subtitle">Os mesmos dados para vocês dois, em tempo real.</p>
+    </div>
+    <button id="logoutBtn" class="ghost hidden" type="button">Sair</button>
+  </header>
+
+  <main>
+    <!-- Configuração / entrada -->
+    <section id="setupView" class="card">
+      <h2>Começar</h2>
+      <p class="muted">Conecte o projeto gratuito do Supabase ou teste primeiro no modo demonstração (dados só neste aparelho).</p>
+
+      <label>URL do projeto Supabase
+        <input id="cfgUrl" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off" />
+      </label>
+      <label>Chave pública (anon / publishable)
+        <input id="cfgKey" type="text" placeholder="eyJ... ou sb_publishable_..." autocomplete="off" />
+      </label>
+      <p class="muted small">Nunca cole aqui a chave <strong>service_role</strong> nem sua senha. A chave pública é segura porque o banco usa regras de acesso (RLS).</p>
+      <div class="row">
+        <button id="saveCfgBtn" type="button">Conectar no Supabase</button>
+        <button id="demoBtn" class="secondary" type="button">Testar em modo demonstração</button>
+      </div>
+    </section>
+
+    <!-- Login -->
+    <section id="authView" class="card hidden">
+      <h2>Entrar</h2>
+      <p class="muted">Cada um cria a própria conta com e-mail e senha. Depois vocês entram na mesma casa financeira com um código de convite.</p>
+      <label>Seu nome
+        <input id="authName" type="text" placeholder="Ex.: Luiz" autocomplete="name" />
+      </label>
+      <label>E-mail
+        <input id="authEmail" type="email" placeholder="voce@email.com" autocomplete="email" />
+      </label>
+      <label>Senha
+        <input id="authPassword" type="password" placeholder="Mínimo 6 caracteres" autocomplete="current-password" />
+      </label>
+      <div class="row">
+        <button id="loginBtn" type="button">Entrar</button>
+        <button id="signupBtn" class="secondary" type="button">Criar conta</button>
+      </div>
+      <button id="backSetupBtn" class="link" type="button">Trocar a conexão do Supabase</button>
+    </section>
+
+    <!-- Casa financeira -->
+    <section id="householdView" class="card hidden">
+      <h2>Sua casa financeira</h2>
+      <p class="muted">Um de vocês cria a casa e passa o código de convite para o outro entrar.</p>
+      <label>Nome da casa
+        <input id="householdName" type="text" placeholder="Ex.: Luiz e esposa" />
+      </label>
+      <button id="createHouseholdBtn" type="button">Criar nossa casa</button>
+      <hr />
+      <label>Código de convite recebido
+        <input id="inviteCode" type="text" placeholder="Ex.: A1B2C3D4" autocomplete="off" />
+      </label>
+      <button id="joinHouseholdBtn" class="secondary" type="button">Entrar com código</button>
+    </section>
+
+    <!-- App -->
+    <section id="appView" class="hidden">
+      <div class="card invite">
+        <div>
+          <strong id="householdTitle">Nossa casa</strong>
+          <p class="muted small" id="membersLine"></p>
+        </div>
+        <div class="invite-code">
+          <span class="muted small">Código para sua esposa entrar</span>
+          <strong id="inviteCodeText">—</strong>
+          <button id="copyInviteBtn" class="ghost small-btn" type="button">Copiar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <h2>Resumo do mês</h2>
+          <input id="monthInput" type="month" aria-label="Mês" />
+        </div>
+        <div class="summary">
+          <div><span>Receitas</span><strong id="sumIncome" class="income">R$ 0,00</strong></div>
+          <div><span>Despesas</span><strong id="sumExpense" class="expense">R$ 0,00</strong></div>
+          <div><span>Saldo</span><strong id="sumBalance">R$ 0,00</strong></div>
+        </div>
+        <h3>Gastos por categoria</h3>
+        <div id="categoryChart" class="chart"><p class="muted">Nenhuma despesa neste mês ainda.</p></div>
+      </div>
+
+      <div class="grid">
+        <form id="txForm" class="card">
+          <h2>Novo lançamento</h2>
+          <label>Tipo
+            <select id="txType">
+              <option value="expense">Despesa</option>
+              <option value="income">Receita</option>
+            </select>
+          </label>
+          <label>Descrição
+            <input id="txDesc" required type="text" placeholder="Ex.: Mercado, salário, luz" />
+          </label>
+          <label>Valor (R$)
+            <input id="txAmount" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" />
+          </label>
+          <label>Categoria
+            <select id="txCategory">
+              <option>Mercado</option><option>Moradia</option><option>Contas da casa</option>
+              <option>Transporte</option><option>Saúde</option><option>Lazer</option>
+              <option>Compras</option><option>Educação</option><option>Salário</option>
+              <option>Outros</option>
+            </select>
+          </label>
+          <label>Data
+            <input id="txDate" required type="date" />
+          </label>
+          <button type="submit">Adicionar lançamento</button>
+        </form>
+
+        <form id="billForm" class="card">
+          <h2>Conta a pagar</h2>
+          <label>Descrição
+            <input id="billDesc" required type="text" placeholder="Ex.: Internet, cartão, aluguel" />
+          </label>
+          <label>Valor (R$)
+            <input id="billAmount" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" />
+          </label>
+          <label>Vencimento
+            <input id="billDue" required type="date" />
+          </label>
+          <button type="submit" class="secondary">Adicionar conta</button>
+          <h3>Próximas contas</h3>
+          <ul id="billList" class="list"></ul>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <h2>Lançamentos</h2>
+          <button id="exportBtn" class="ghost" type="button">Exportar backup CSV</button>
+        </div>
+        <ul id="txList" class="list"></ul>
+      </div>
+    </section>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
