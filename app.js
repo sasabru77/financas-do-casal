@@ -40,7 +40,20 @@ function escapeHtml(value) {
 }
 function fail(error) {
   console.error(error);
-  setStatus(error?.message || "Algo deu errado. Tente de novo.", true);
+  const message = error?.message || "Algo deu errado. Tente de novo.";
+  if (/invalid login credentials/i.test(message)) {
+    setStatus("Login inválido: essa conta ainda não existe ou a senha não confere. Na primeira vez, toque em Criar conta com uma senha nova.", true);
+    return;
+  }
+  if (/email not confirmed/i.test(message)) {
+    setStatus("Conta criada, mas falta confirmar o e-mail que o Supabase enviou. Depois toque em Já tenho conta: entrar.", true);
+    return;
+  }
+  if (/user already registered/i.test(message)) {
+    setStatus("Esse e-mail já tem conta. Toque em Já tenho conta: entrar.", true);
+    return;
+  }
+  setStatus(message, true);
 }
 
 /* ---------- Modo demonstração (só neste aparelho) ---------- */
