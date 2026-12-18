@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#0f766e" />
+  <meta name="theme-color" content="#071521" />
   <title>Finanças do Casal</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
@@ -11,11 +11,14 @@
 </head>
 <body>
   <header class="topbar">
-    <div>
-      <h1>💑 Finanças do Casal</h1>
-      <p id="subtitle">Os mesmos dados para vocês dois, em tempo real.</p>
+    <div class="brand"><span class="brand-icon" aria-hidden="true">⌂</span><div>
+      <h1>Lançamentos</h1>
+      <p id="subtitle">Controle suas finanças de forma fácil</p>
+    </div></div>
+    <div class="top-actions">
+      <button id="exportBtn" class="export-btn hidden" type="button">☁ Exportar<br />backup CSV</button>
+      <button id="logoutBtn" class="ghost hidden" type="button">Sair</button>
     </div>
-    <button id="logoutBtn" class="ghost hidden" type="button">Sair</button>
   </header>
 
   <main>
@@ -74,30 +77,50 @@
 
     <!-- App -->
     <section id="appView" class="hidden">
-      <div class="card invite">
-        <div>
-          <strong id="householdTitle">Nossa casa</strong>
+      <div class="card invite" id="homeSection">
+        <div class="house-head"><span class="avatar" aria-hidden="true">👤</span><div>
+          <strong id="householdTitle">Casa</strong>
           <p class="muted small" id="membersLine"></p>
-        </div>
+        </div></div>
         <div class="invite-code">
           <span class="muted small">Código para sua esposa entrar</span>
-          <strong id="inviteCodeText">—</strong>
-          <button id="copyInviteBtn" class="ghost small-btn" type="button">Copiar</button>
+          <div class="code-pill"><strong id="inviteCodeText">—</strong>
+          <button id="copyInviteBtn" class="copy-btn" type="button" aria-label="Copiar código">⧉</button></div>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="reportsSection">
         <div class="row between">
-          <h2>Resumo do mês</h2>
+          <h2><span class="section-icon">▥</span> Resumo do mês</h2>
           <input id="monthInput" type="month" aria-label="Mês" />
         </div>
         <div class="summary">
-          <div><span>Receitas</span><strong id="sumIncome" class="income">R$ 0,00</strong></div>
-          <div><span>Despesas</span><strong id="sumExpense" class="expense">R$ 0,00</strong></div>
-          <div><span>Saldo</span><strong id="sumBalance">R$ 0,00</strong></div>
+          <div><i class="sum-icon income-bg">↓</i><span>Receitas</span><strong id="sumIncome" class="income">R$ 0,00</strong></div>
+          <div><i class="sum-icon expense-bg">↑</i><span>Despesas</span><strong id="sumExpense" class="expense">R$ 0,00</strong></div>
+          <div class="balance-box"><i class="sum-icon balance-bg">▣</i><span>Saldo</span><strong id="sumBalance">R$ 0,00</strong></div>
         </div>
+        <div id="lineChart" class="line-chart" aria-label="Gráfico de receitas e despesas do mês"></div>
+        <div class="legend"><span><i class="dot income-bg"></i>Receitas</span><span><i class="dot expense-bg"></i>Despesas</span></div>
         <h3>Gastos por categoria</h3>
         <div id="categoryChart" class="chart"><p class="muted">Nenhuma despesa neste mês ainda.</p></div>
+      </div>
+
+      <div class="card simulator" id="simulatorSection">
+        <div class="row between"><h2><span class="section-icon">∑</span> Simulador</h2><button id="simClearBtn" class="ghost small-btn" type="button">Limpar</button></div>
+        <p class="muted small">Some valores hipotéticos e veja como ficaria o saldo do mês. Nada aqui é salvo.</p>
+        <form id="simForm" class="sim-form">
+          <label>Descrição<input id="simDesc" type="text" placeholder="Ex.: viagem, bônus" /></label>
+          <label>Valor (R$)<input id="simAmount" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" /></label>
+          <label>Tipo<select id="simType"><option value="expense">Despesa</option><option value="income">Receita</option></select></label>
+          <button type="submit">Adicionar à simulação</button>
+        </form>
+        <ul id="simList" class="list"></ul>
+        <div class="sim-totals">
+          <div><span>Receitas simuladas</span><strong id="simIncome" class="income">R$ 0,00</strong></div>
+          <div><span>Despesas simuladas</span><strong id="simExpense" class="expense">R$ 0,00</strong></div>
+          <div><span>Soma da simulação</span><strong id="simSum">R$ 0,00</strong></div>
+          <div class="sim-result"><span>Saldo simulado do mês</span><strong id="simBalance">R$ 0,00</strong></div>
+        </div>
       </div>
 
       <div class="grid">
@@ -146,13 +169,26 @@
         </form>
       </div>
 
-      <div class="card">
+      <div class="card" id="txSection">
         <div class="row between">
-          <h2>Lançamentos</h2>
-          <button id="exportBtn" class="ghost" type="button">Exportar backup CSV</button>
+          <h2><span class="section-icon">☰</span> Lançamentos</h2>
+          <button id="seeAllBtn" class="ghost small-btn" type="button">Ver todos →</button>
         </div>
         <ul id="txList" class="list"></ul>
       </div>
+      <div class="card hidden" id="configSection"><h2>Configurações</h2>
+        <p class="muted">Troque a conexão do Supabase ou saia da conta.</p>
+        <div class="row"><button id="configSetupBtn" class="secondary" type="button">Trocar conexão</button><button id="configLogoutBtn" class="secondary" type="button">Sair</button></div>
+      </div>
+      <div class="card hidden" id="aboutSection"><h2>Sobre</h2>
+        <p class="muted">Finanças do Casal: os mesmos dados para vocês dois, em tempo real, com backup em CSV.</p>
+      </div>
+      <nav class="bottom-nav" aria-label="Navegação principal">
+        <button type="button" class="active" data-nav="homeSection"><span>⌂</span>Início</button>
+        <button type="button" data-nav="reportsSection"><span>▥</span>Relatórios</button>
+        <button type="button" data-nav="configSection"><span>⚙</span>Configurações</button>
+        <button type="button" data-nav="aboutSection"><span>ⓘ</span>Sobre</button>
+      </nav>
     </section>
 
     <p id="status" class="status" role="status" aria-live="polite"></p>

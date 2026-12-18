@@ -20,6 +20,8 @@ const state = {
   transactions: [],
   bills: [],
   channel: null,
+  simItems: [],
+  currentBalance: 0,
 };
 
 function setStatus(message = "", isError = false) {
@@ -32,6 +34,7 @@ function show(viewId) {
     $(id).classList.toggle("hidden", id !== viewId);
   }
   $("logoutBtn").classList.toggle("hidden", viewId === "setupView");
+  $("exportBtn").classList.toggle("hidden", viewId !== "appView");
 }
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({
@@ -154,6 +157,53 @@ function enterApp() {
   render();
 }
 
+/* ---------- Ícones, gráfico e simulador ---------- */
+const CATEGORY_ICONS = {
+  "Mercado": ["🛒", "#16a34a"], "Moradia": ["🏠", "#f97316"],
+  "Contas da casa": ["💡", "#22c55e"], "Transporte": ["🚗", "#f97316"],
+  "Saúde": ["❤️", "#ec4899"], "Lazer": ["🎮", "#8b5cf6"],
+  "Compras": ["🛍️", "#06b6d4"], "Educação": ["🎓", "#22c55e"],
+  "Salário": ["💰", "#14b8a6"], "Outros": ["•", "#64748b"],
+};
+function categoryIcon(category, type) {
+  const [icon, color] = CATEGORY_ICONS[category] || CATEGORY_ICONS.Outros;
+  return `<span class="cat-icon" style="background:${type === "income" ? "#0d9488" : color}" aria-hidden="true">${icon}</span>`;
+}
+function renderLineChart(monthTx, month) {
+  const [year, mon] = month.split("-").map(Number);
+  const days = new Date(year, mon, 0).getDate() || 30;
+  const inc = Array(days).fill(0), exp = Array(days).fill(0);
+  for (const t of monthTx) {
+    const day = Math.min(days, Math.max(1, Number(String(t.date).slice(8, 10)) || 1)) - 1;
+    (t.type === "income" ? inc : exp)[day] += Number(t.amount);
+  }
+  let ci = 0, ce = 0;
+  const incCum = inc.map((v) => (ci += v)), expCum = exp.map((v) => (ce += v));
+  const max = Math.max(1, ci, ce), W = 640, H = 150, pad = 12;
+  const pts = (arr) => arr.map((v, i) => `${(pad + i * (W - 2 * pad) / Math.max(1, days - 1)).toFixed(1)},${(H - pad - v / max * (H - 2 * pad)).toFixed(1)}`).join(" ");
+  $("lineChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img">
+    <polyline points="${pts(incCum)}" fill="none" stroke="#2dd4bf" stroke-width="3" stroke-linejoin="round"/>
+    <polyline points="${pts(expCum)}" fill="none" stroke="#fb7185" stroke-width="3" stroke-linejoin="round"/></svg>`;
+}
+function renderSimulator() {
+  const inc = state.simItems.filter((i) => i.type === "income").reduce((s, i) => s + i.amount, 0);
+  const exp = state.simItems.filter((i) => i.type === "expense").reduce((s, i) => s + i.amount, 0);
+  $("simIncome").textContent = money.format(inc);
+  $("simExpense").textContent = money.format(exp);
+  $("simSum").textContent = money.format(inc - exp);
+  $("simSum").className = inc - exp >= 0 ? "income" : "expense";
+  const simulated = state.currentBalance + inc - exp;
+  $("simBalance").textContent = money.format(simulated);
+  $("simBalance").className = simulated >= 0 ? "income" : "expense";
+  $("simList").innerHTML = state.simItems.length ? state.simItems.map((i) => `
+    <li>${categoryIcon("Outros", i.type)}
+      <div class="tx-main"><strong>${escapeHtml(i.description || "Simulação")}</strong>
+      <span class="tx-meta">${i.type === "income" ? "Receita simulada" : "Despesa simulada"}</span></div>
+      <span class="amount ${i.type === "income" ? "income" : "expense"}">${i.type === "income" ? "+" : "−"} ${money.format(i.amount)}</span>
+      <button class="delete" data-delete-sim="${i.id}" type="button" aria-label="Remover item da simulação">✕</button></li>`).join("")
+    : '<li class="muted">Nenhum item simulado ainda.</li>';
+}
+
 /* ---------- Renderização ---------- */
 function render() {
   const month = $("monthInput").value;
@@ -164,6 +214,9 @@ function render() {
   $("sumExpense").textContent = money.format(expense);
   $("sumBalance").textContent = money.format(income - expense);
   $("sumBalance").className = income - expense >= 0 ? "income" : "expense";
+  state.currentBalance = income - expense;
+  renderLineChart(monthTx, month);
+  renderSimulator();
   $("membersLine").textContent = state.members.length
     ? "Quem participa: " + state.members.map((m) => m.display_name).join(", ")
     : "";
@@ -181,7 +234,7 @@ function render() {
     : '<p class="muted">Nenhuma despesa neste mês ainda.</p>';
 
   $("txList").innerHTML = monthTx.length ? monthTx.map((t) => `
-    <li>
+    <li>${categoryIcon(t.category, t.type)}
       <div class="tx-main"><strong>${escapeHtml(t.description)}</strong>
         <span class="tx-meta">${escapeHtml(t.category)} • ${formatDate(t.date)} • lançado por ${escapeHtml(t.created_by_name || "—")}</span></div>
       <span class="amount ${t.type === "income" ? "income" : "expense"}">${t.type === "income" ? "+" : "−"} ${money.format(Number(t.amount))}</span>
@@ -361,6 +414,8 @@ document.addEventListener("click", async (event) => {
   const txId = event.target.dataset?.deleteTx;
   const billId = event.target.dataset?.deleteBill;
   const toggleId = event.target.dataset?.toggleBill;
+  const simId = event.target.dataset?.deleteSim;
+  if (simId) { state.simItems = state.simItems.filter((i) => i.id !== simId); renderSimulator(); return; }
   try {
     if (txId) {
       if (!confirm("Excluir este lançamento?")) return;
@@ -389,6 +444,24 @@ document.addEventListener("click", async (event) => {
   } catch (e) { fail(e); }
 });
 
+$("simForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const amount = Number($("simAmount").value);
+  if (!(amount > 0)) { setStatus("Informe um valor maior que zero para simular.", true); return; }
+  state.simItems.push({ id: crypto.randomUUID(), description: $("simDesc").value.trim(), amount, type: $("simType").value });
+  event.target.reset();
+  renderSimulator();
+  setStatus("Item adicionado à simulação (não foi salvo).");
+});
+$("simClearBtn").addEventListener("click", () => { state.simItems = []; renderSimulator(); });
+$("seeAllBtn").addEventListener("click", () => $("txSection").scrollIntoView({ behavior: "smooth" }));
+$("configSetupBtn").addEventListener("click", () => show("setupView"));
+$("configLogoutBtn").addEventListener("click", () => $("logoutBtn").click());
+document.querySelectorAll("[data-nav]").forEach((btn) => btn.addEventListener("click", () => {
+  document.querySelectorAll("[data-nav]").forEach((b) => b.classList.toggle("active", b === btn));
+  for (const id of ["configSection", "aboutSection"]) $(id).classList.toggle("hidden", id !== btn.dataset.nav);
+  $(btn.dataset.nav).scrollIntoView({ behavior: "smooth", block: "start" });
+}));
 $("monthInput").addEventListener("change", render);
 $("exportBtn").addEventListener("click", () => {
   const quote = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -409,7 +482,7 @@ $("logoutBtn").addEventListener("click", async () => {
     if (state.mode === "supabase" && state.supabase) await state.supabase.auth.signOut();
   } catch (e) { console.error(e); }
   state.user = null; state.household = null; state.mode = null;
-  $("subtitle").textContent = "Os mesmos dados para vocês dois, em tempo real.";
+  $("subtitle").textContent = "Controle suas finanças de forma fácil";
   show("setupView");
 });
 
